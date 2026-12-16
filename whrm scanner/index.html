@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>WHRM 2D Scanner - Dadap</title>
+<link rel="icon" type="image/png" href="logo-scan.png">
+<link rel="apple-touch-icon" href="logo-scan.png">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;padding:12px;background:#f1f5f9;color:#1e293b}
+.card{max-width:440px;margin:0 auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{margin:0 0 12px;font-size:17px;text-align:center}label{display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:#475569}
+input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:10px;background:#fff}
+.btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;display:block;text-align:center}
+.b-blue{background:#2563eb;color:#fff}.b-dark{background:#0f172a;color:#fff}.b-green{background:#16a34a;color:#fff}
+.b-amber{background:#f59e0b;color:#fff}.b-flash{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;display:none}
+.row{display:flex;gap:6px;margin-bottom:10px}.tab{flex:1;padding:10px 4px;border:2px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-weight:700;font-size:13px;text-align:center;cursor:pointer}
+.in-on{border-color:#16a34a;background:#dcfce7;color:#15803d}.out-on{border-color:#dc2626;background:#fee2e2;color:#b91c1c}.so-on{border-color:#2563eb;background:#dbeafe;color:#1d4ed8}
+.sb{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:8px;margin-bottom:10px}
+.cnt{font-size:12px;font-weight:700;color:#0f172a;background:#e2e8f0;padding:6px 10px;border-radius:6px;margin-bottom:10px;text-align:center}
+.cw{width:100%;background:#000;border-radius:10px;overflow:hidden;margin-bottom:10px;display:none}
+video{width:100%;display:block;height:280px;object-fit:cover}
+.msg{padding:11px;border-radius:8px;font-size:13px;text-align:center;background:#f8fafc;border:1px solid #e2e8f0;min-height:44px}
+.ok{background:#dcfce7;border-color:#86efac;color:#166534;font-weight:600}.err{background:#fee2e2;border-color:#fca5a5;color:#991b1b;font-weight:600}
+.out{display:block;text-align:center;margin-top:10px;font-size:12px;color:#64748b;text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+<div id="pL"><h2>Login Scanner WHRM Dadap</h2><label>Username</label><input id="u"><label>Password</label><input type="password" id="p"><button class="btn b-blue" onclick="login()">Masuk</button></div>
+<div id="pS" style="display:none">
+<h2>Scanner Gudang (Data Matrix & QR)</h2>
+<div class="row"><div id="bI" class="tab in-on" onclick="setM('MASUK')">📥 MASUK</div><div id="bO" class="tab" onclick="setM('KELUAR')">📤 KELUAR</div><div id="bS" class="tab" onclick="setM('SO')">📋 SCAN SO</div></div>
+<div id="fI">
+<div class="row" style="margin-bottom:0">
+<div style="flex:2"><label>No. Surat Jalan (No SJ)</label><input id="noSj" placeholder="Ketik No SJ..." oninput="updCnt()"></div>
+<div style="flex:1"><label>Batas Qty SJ</label><input type="number" id="qtySj" placeholder="Opsional" oninput="updCnt()"></div>
+</div>
+<div id="cntI" class="cnt">Ter-scan SJ ini: 0 roll</div>
+</div>
+<div id="fO" style="display:none">
+<div class="row" style="margin-bottom:0">
+<div style="flex:2"><label>No. SPK</label><input id="noSpk" placeholder="Ketik No SPK..." oninput="updCnt()"></div>
+<div style="flex:1"><label>Qty SPK Awal</label><input type="number" id="qtySpk" placeholder="Contoh: 10" oninput="updCnt()"></div>
+</div>
+<div id="cntO" class="cnt">Ter-scan SPK ini: 0 roll</div>
+</div>
+<div id="fS" style="display:none">
+<label>Lokasi / Blok SO (Opsional)</label><input id="lokSo" placeholder="Contoh: Rak A / Gudang 1">
+<div class="sb"><label>1. Input Manual No. Reff (Barcode Rusak)</label><div class="row" style="margin-bottom:0"><input id="manReff" placeholder="Ketik No. Reff..." style="margin-bottom:0"><button class="btn b-blue" style="width:auto;padding:0 14px;margin-bottom:0" onclick="kirimMan()">Simpan</button></div></div>
+<button class="btn b-amber" onclick="tglTL()">🏷️ Input Roll Tanpa Label (Robek Total)</button>
+<div id="boxTL" class="sb" style="display:none">
+<label>Suplier</label><input id="tlSup" placeholder="Contoh: WIRA">
+<div class="row" style="margin-bottom:0"><div style="flex:1"><label>Warna</label><input id="tlWrn" placeholder="WNR"></div><div style="flex:1"><label>GSM</label><input type="number" id="tlGsm" placeholder="50"></div></div>
+<div class="row" style="margin-bottom:0"><div style="flex:2"><label>Ukuran</label><input id="tlUkr" placeholder="94CMX1500M"></div><div style="flex:1"><label>Jml</label><input type="number" id="tlQty" value="1"></div></div>
+<button class="btn b-green" style="margin-bottom:0" onclick="kirimTL()">💾 Simpan Roll Tanpa Label</button>
+</div>
+</div>
+<button class="btn b-dark" id="bC" onclick="bukaCam()">📷 Buka Kamera Scan</button>
+<button class="btn b-flash" id="bF" onclick="tFlash()">🔦 Nyalakan / Matikan Senter</button>
+<div class="cw" id="cw"><video id="vid" autoplay playsinline muted></video></div>
+<div id="msg" class="msg">Ketuk "Buka Kamera Scan"...</div>
+<span class="out" onclick="logout()">Ganti Akun (<span id="uL"></span>)</span>
+</div>
+</div>
+<script>
+const WEB_APP_URL="https://script.google.com/macros/s/AKfycbwFr6myLTCdN7F1GzwfRvaOoopk2JALtbcyX94qF3qEJl5yEz4vUPdAmofqc5wp-64D/exec";
+let mode="MASUK",busy=false,stream=null,det=null,fl=false,cntMap={};
+window.onload=()=>{const su=localStorage.getItem("whrm_scan_user"),sp=localStorage.getItem("whrm_scan_pass");if(su&&sp)showS(su)};
+function login(){const u=document.getElementById("u").value.trim(),p=document.getElementById("p").value.trim();if(!u||!p)return alert("Isi Username & Password!");localStorage.setItem("whrm_scan_user",u);localStorage.setItem("whrm_scan_pass",p);showS(u)}
+function logout(){localStorage.removeItem("whrm_scan_user");localStorage.removeItem("whrm_scan_pass");location.reload()}
+function showS(u){document.getElementById("pL").style.display="none";document.getElementById("pS").style.display="block";document.getElementById("uL").innerText=u}
+function setM(m){mode=m;document.getElementById("bI").className="tab"+(m==="MASUK"?" in-on":"");document.getElementById("bO").className="tab"+(m==="KELUAR"?" out-on":"");document.getElementById("bS").className="tab"+(m==="SO"?" so-on":"");document.getElementById("fI").style.display=m==="MASUK"?"block":"none";document.getElementById("fO").style.display=m==="KELUAR"?"block":"none";document.getElementById("fS").style.display=m==="SO"?"block":"none";updCnt();info("Mode: SCAN "+m,"")}
+function tglTL(){const b=document.getElementById("boxTL");b.style.display=b.style.display==="none"?"block":"none"}
+function info(t,c){const e=document.getElementById("msg");e.innerText=t;e.className="msg"+(c?" "+c:"")}
+function bib(errMode){try{if(navigator.vibrate)navigator.vibrate(errMode?[200,100,200]:250);const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type="square";o.frequency.setValueAtTime(errMode?650:1900,c.currentTime);g.gain.setValueAtTime(1,c.currentTime);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+(errMode?0.45:0.25))}catch(e){}}
+function updCnt(){
+const sj=document.getElementById("noSj").value.trim().toUpperCase(),qSj=Number(document.getElementById("qtySj").value)||0;
+const cI=cntMap["IN_"+sj]||0;
+document.getElementById("cntI").innerText="Ter-scan SJ ini: "+cI+(qSj>0?" / "+qSj:"")+" roll";
+const spk=document.getElementById("noSpk").value.trim().toUpperCase(),qSpk=Number(document.getElementById("qtySpk").value)||0;
+const cO=cntMap["OUT_"+spk]||0;
+document.getElementById("cntO").innerText="Ter-scan SPK ini: "+cO+(qSpk>0?" / "+qSpk:"")+" roll";
+}
+async function bukaCam(){
+info("⏳ Membuka kamera...","");
+try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+const v=document.getElementById("vid");
+v.srcObject=stream;
+await v.play();
+document.getElementById("cw").style.display="block";
+document.getElementById("bC").style.display="none";
+document.getElementById("bF").style.display="block";
+if("BarcodeDetector"in window){
+det=new BarcodeDetector({formats:["data_matrix","qr_code"]});
+info("📷 Arahkan kamera ke kode Data Matrix / QR...","");
+loop();
+}else{info("⚠️ Browser tidak mendukung deteksi otomatis.","err")}
+}catch(e){info("❌ Gagal kamera: "+e.message,"err")}
+}
+function tFlash(){if(!stream)return;fl=!fl;const tr=stream.getVideoTracks().shift();if(tr)tr.applyConstraints({advanced:[{torch:fl}]}).catch(()=>info("⚠️ Senter tidak didukung.","err"))}
+async function loop(){
+const v=document.getElementById("vid");if(!stream)return;
+if(!busy&&v.readyState===v.HAVE_ENOUGH_DATA){
+try{const cs=await det.detect(v);if(cs&&cs.length>0){const item=cs.shift();if(item&&item.rawValue)onScan(item.rawValue)}}catch(e){}
+}
+requestAnimationFrame(loop);
+}
+function send(p,cntKey){
+busy=true;bib(false);info("⏳ Mengirim data...","");
+fetch(WEB_APP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)})
+.then(r=>r.json()).then(d=>{
+if(d.status==="ok"&&cntKey){cntMap[cntKey]=(cntMap[cntKey]||0)+1;updCnt()}
+info(d.status==="ok"?"✅ "+d.message:"❌ "+(d.message||"Error"),d.status==="ok"?"ok":"err");
+setTimeout(()=>{busy=false},2000);
+}).catch(()=>{info("❌ Koneksi gagal.","err");setTimeout(()=>{busy=false},2000)});
+}
+function getAuth(){return{username:localStorage.getItem("whrm_scan_user"),password:localStorage.getItem("whrm_scan_pass")}}
+function onScan(txt){
+if(busy)return;
+const noSj=document.getElementById("noSj").value.trim(),qSj=Number(document.getElementById("qtySj").value)||0;
+const noSpk=document.getElementById("noSpk").value.trim(),qtySpk=Number(document.getElementById("qtySpk").value)||0;
+const lok=document.getElementById("lokSo").value.trim();
+if(mode==="MASUK"){
+if(!noSj)return info("⚠️ Isi No. SJ dulu!","err");
+const kIn="IN_"+noSj.toUpperCase(),curIn=cntMap[kIn]||0;
+if(qSj>0&&curIn>=qSj){busy=true;bib(true);info("⛔ BATAS QTY SJ TERCAPAI ("+curIn+"/"+qSj+")! Tidak bisa scan masuk lagi.","err");setTimeout(()=>{busy=false},2500);return}
+send({action:"scanBarcode",auth:getAuth(),mode:"MASUK",barcode:txt,noSj:noSj,noSpk:"",qtySpkAwal:""},kIn);
+}else if(mode==="KELUAR"){
+if(!noSpk||qtySpk<=0)return info("⚠️ Isi No. SPK & Qty SPK Awal dulu!","err");
+const kOut="OUT_"+noSpk.toUpperCase(),curOut=cntMap[kOut]||0;
+if(curOut>=qtySpk){busy=true;bib(true);info("⛔ BATAS QTY SPK TERCAPAI ("+curOut+"/"+qtySpk+")! Tidak bisa scan keluar lagi.","err");setTimeout(()=>{busy=false},2500);return}
+send({action:"scanBarcode",auth:getAuth(),mode:"KELUAR",barcode:txt,noSj:"",noSpk:noSpk,qtySpkAwal:qtySpk},kOut);
+}else{
+send({action:"scanSO",soType:"KAMERA",auth:getAuth(),barcode:txt,lokasiSo:lok},null);
+}
+}
+function kirimMan(){if(busy)return;const r=document.getElementById("manReff").value.trim();if(!r)return info("⚠️ Ketik No. Reff dulu!","err");send({action:"scanSO",soType:"MANUAL",auth:getAuth(),manualReff:r,lokasiSo:document.getElementById("lokSo").value.trim()},null);document.getElementById("manReff").value=""}
+function kirimTL(){if(busy)return;const w=document.getElementById("tlWrn").value.trim(),u=document.getElementById("tlUkr").value.trim();if(!w||!u)return info("⚠️ Isi Warna & Ukuran!","err");send({action:"scanSO",soType:"TANPA_LABEL",auth:getAuth(),lokasiSo:document.getElementById("lokSo").value.trim(),suplier:document.getElementById("tlSup").value.trim(),warna:w,gsm:document.getElementById("tlGsm").value.trim(),ukuran:u,qty:document.getElementById("tlQty").value.trim()},null);document.getElementById("tlQty").value="1"}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js');}
+</script>
+</body>
+</html>
