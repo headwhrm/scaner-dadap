@@ -4,14 +4,14 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="theme-color" content="#0f172a">
 <title>WHRM 2D Scanner - Dadap</title>
-<link rel="icon" type="image/png" href="logo-scan.png">
-<link rel="apple-touch-icon" href="logo-scan.png">
+<link rel="icon" type="image/jpeg" href="logo-scan.jpg">
+<link rel="apple-touch-icon" href="logo-scan.jpg">
 <link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;font-family:sans-serif}body{margin:0;padding:12px;background:#f1f5f9;color:#1e293b}
 .card{max-width:440px;margin:0 auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 h2{margin:0 0 12px;font-size:17px;text-align:center}label{display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:#475569}
-input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:10px;background:#fff}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:10px;background:#fff;font-weight:700}
 .btn{width:100%;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;display:block;text-align:center}
 .b-blue{background:#2563eb;color:#fff}.b-dark{background:#0f172a;color:#fff}.b-green{background:#16a34a;color:#fff}
 .b-amber{background:#f59e0b;color:#fff}.b-flash{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;display:none}
@@ -33,6 +33,12 @@ video{width:100%;display:block;height:280px;object-fit:cover}
 <h2>Scanner Gudang (Data Matrix & QR)</h2>
 <div class="row"><div id="bI" class="tab in-on" onclick="setM('MASUK')">📥 MASUK</div><div id="bO" class="tab" onclick="setM('KELUAR')">📤 KELUAR</div><div id="bS" class="tab" onclick="setM('SO')">📋 SCAN SO</div></div>
 <div id="fI">
+<label>Gudang Tujuan</label>
+<select id="gdIn">
+  <option value="KAMBES">KAMBES</option>
+  <option value="BB7">BB7</option>
+  <option value="BH21">BH21</option>
+</select>
 <div class="row" style="margin-bottom:0">
 <div style="flex:2"><label>No. Surat Jalan (No SJ)</label><input id="noSj" placeholder="Ketik No SJ..." oninput="updCnt()"></div>
 <div style="flex:1"><label>Batas Qty SJ</label><input type="number" id="qtySj" placeholder="Opsional" oninput="updCnt()"></div>
@@ -125,9 +131,10 @@ const noSpk=document.getElementById("noSpk").value.trim(),qtySpk=Number(document
 const lok=document.getElementById("lokSo").value.trim();
 if(mode==="MASUK"){
 if(!noSj)return info("⚠️ Isi No. SJ dulu!","err");
+const gd=document.getElementById("gdIn").value||"KAMBES";
 const kIn="IN_"+noSj.toUpperCase(),curIn=cntMap[kIn]||0;
 if(qSj>0&&curIn>=qSj){busy=true;bib(true);info("⛔ BATAS QTY SJ TERCAPAI ("+curIn+"/"+qSj+")! Tidak bisa scan masuk lagi.","err");setTimeout(()=>{busy=false},2500);return}
-send({action:"scanBarcode",auth:getAuth(),mode:"MASUK",barcode:txt,noSj:noSj,noSpk:"",qtySpkAwal:""},kIn);
+send({action:"scanBarcode",auth:getAuth(),mode:"MASUK",gudang:gd,barcode:txt,noSj:noSj,noSpk:"",qtySpkAwal:""},kIn);
 }else if(mode==="KELUAR"){
 if(!noSpk||qtySpk<=0)return info("⚠️ Isi No. SPK & Qty SPK Awal dulu!","err");
 const kOut="OUT_"+noSpk.toUpperCase(),curOut=cntMap[kOut]||0;
@@ -139,7 +146,7 @@ send({action:"scanSO",soType:"KAMERA",auth:getAuth(),barcode:txt,lokasiSo:lok},n
 }
 function kirimMan(){if(busy)return;const r=document.getElementById("manReff").value.trim();if(!r)return info("⚠️ Ketik No. Reff dulu!","err");send({action:"scanSO",soType:"MANUAL",auth:getAuth(),manualReff:r,lokasiSo:document.getElementById("lokSo").value.trim()},null);document.getElementById("manReff").value=""}
 function kirimTL(){if(busy)return;const w=document.getElementById("tlWrn").value.trim(),u=document.getElementById("tlUkr").value.trim();if(!w||!u)return info("⚠️ Isi Warna & Ukuran!","err");send({action:"scanSO",soType:"TANPA_LABEL",auth:getAuth(),lokasiSo:document.getElementById("lokSo").value.trim(),suplier:document.getElementById("tlSup").value.trim(),warna:w,gsm:document.getElementById("tlGsm").value.trim(),ukuran:u,qty:document.getElementById("tlQty").value.trim()},null);document.getElementById("tlQty").value="1"}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js');}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 </script>
 </body>
 </html>
